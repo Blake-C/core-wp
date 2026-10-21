@@ -6,7 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Security
 
-- Added `docker/wordpress/php-security.ini`, which applies the php.ini mitigations that [php.net](https://www.php.net/) lists for CVE-2026-109618 and CVE-2026-109619, two remote code execution bugs fixed in PHP 8.4.27. The `core-wp-wordpress` image still runs PHP 8.4.26. The file is mounted into the dev `wordpress` service (`compose.yml`) and copied into the production image (`docker/wordpress/Dockerfile.prod`). It sets the following:
+- Rebuilt `digitalblake/core-wp-wordpress` as `php8.4-1.2.3` on PHP 8.4.27, which [php.net](https://www.php.net/) released to fix CVE-2026-109618 and CVE-2026-109619, two remote code execution bugs that affect PHP-FPM. WordPress stays at 7.1.3, Alpine at 3.24.2, and XDebug at 3.5.3. `latest`, `php8.4-latest`, and `php8.4-1.2.3` share one digest
+- Updated `digitalblake/light-cli` to `6.8.1`, which rebuilds the image on Alpine's `php84` 8.4.27 package and brings the MariaDB client to 11.8.9 (`compose.yml`, `docker/wordpress/Dockerfile.prod`, `CLAUDE.md`)
+- Added `docker/wordpress/php-security.ini`, which applies the php.ini mitigations that php.net lists for the same two CVEs. php.net says these settings block the confirmed attack paths but not every variant, and the file stays in place on 8.4.27. The file is mounted into the dev `wordpress` service (`compose.yml`) and copied into the production image (`docker/wordpress/Dockerfile.prod`). It sets the following:
   - `session.upload_progress.enabled = 0`
   - `post_max_size = 32M`
   - `upload_max_filesize = 30M`, which stays below `post_max_size` as php.net requires
