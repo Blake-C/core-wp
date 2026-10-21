@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.2] - 2026-10-21
+
+### Security
+
+- Added `docker/wordpress/php-security.ini`, which applies the php.ini mitigations that [php.net](https://www.php.net/) lists for CVE-2026-109618 and CVE-2026-109619, two remote code execution bugs fixed in PHP 8.4.27. The `core-wp-wordpress` image still runs PHP 8.4.26. The file is mounted into the dev `wordpress` service (`compose.yml`) and copied into the production image (`docker/wordpress/Dockerfile.prod`). It sets the following:
+  - `session.upload_progress.enabled = 0`
+  - `post_max_size = 32M`
+  - `upload_max_filesize = 30M`, which stays below `post_max_size` as php.net requires
+
 ## [0.1.1] - 2026-10-14
 
 ### Security

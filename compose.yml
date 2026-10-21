@@ -68,6 +68,7 @@ services:
             - ./wp-content:/var/www/html/wp-content
             - ./docker/wordpress/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
             - ./docker/wordpress/php-opcache-dev.ini:/usr/local/etc/php/conf.d/php-opcache.ini
+            - ./docker/wordpress/php-security.ini:/usr/local/etc/php/conf.d/php-security.ini
             - ./docker/wordpress/www.conf:/usr/local/etc/php-fpm.d/www.conf
         depends_on:
             db:
