@@ -287,18 +287,25 @@ curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost/
 In production, the entrypoint fills the `webroot` named volume from the image only
 when the volume is empty, so the same rule applies there.
 
-**Release path:** GitHub Actions publishes the image. A push to `main` publishes
-`latest`, and a tag push publishes `php8.4-<X.Y.Z>` and `php8.4-latest`. Update the
-CHANGELOG, commit, then push the branch and the tag in one command:
+**Release path:** GitHub Actions publishes the image only on a `php*` tag push, and that
+one build publishes `php8.4-<X.Y.Z>`, `php8.4-latest`, and `latest`. A push to `main`
+without a tag publishes nothing. Update the CHANGELOG, commit, then push the branch and
+the tag in one command:
 
 ```sh
 git tag php8.4-<X.Y.Z>
 git push origin main php8.4-<X.Y.Z>
 ```
 
-Pushing `main` without the tag moves `latest` and leaves `php8.4-latest` on the
-previous build, which is what happened when the `php8.4-1.2.1` commit was pushed without its tag. After both runs finish,
-confirm on Docker Hub that `latest`, `php8.4-latest`, and `php8.4-<X.Y.Z>` share one digest.
+After the run finishes, confirm on Docker Hub that `latest`, `php8.4-latest`, and
+`php8.4-<X.Y.Z>` share one digest. To rerun the workflow by hand, start it on the release
+tag, because a run started on a branch has no tags to publish.
+
+Until 2026-12-12 a push to `main` also started a build that published `latest`. The
+`php8.4-1.2.1` commit was pushed without its tag, which moved `latest` and left
+`php8.4-latest` on the previous build. The `php8.4-1.2.4` release, pushed with its tag,
+ran two builds, and `latest` got a different digest from the versioned tags until it was
+repointed with `docker buildx imagetools create`.
 
 The compose reference (`php8.4-latest`) is rolling and **does not change**, so no
 edit is needed in this repo for a WordPress bump (though note it in this repo's
@@ -426,7 +433,7 @@ Re-test these on each pass, and update a package once the reason in its row no l
 - **`cli_tools` paths** differ from the `wordpress` container's `/var/www/html`.
 - **npm-registry timeouts** during `docker build` are transient; retry the build.
 - **Docker Hub push timeouts** on large `light-cli` layers are transient; rerun `docker push`, which skips the layers already uploaded.
-- **Versioned and `latest` image tags** are always pushed together. `light-cli:<tag>` is pushed with `light-cli:latest`, and the `core-wp-wordpress` `main` branch is pushed with its `php8.4-<X.Y.Z>` tag. Do not add a `latest` tag to an image that does not already publish one.
+- **Versioned and `latest` image tags** are always pushed together. `light-cli:<tag>` is pushed with `light-cli:latest`. For `core-wp-wordpress`, the `php8.4-<X.Y.Z>` tag push publishes the versioned tag, `php8.4-latest`, and `latest` from one build. Do not add a `latest` tag to an image that does not already publish one.
 - **pnpm overrides and direct pins**: a pnpm override also replaces the theme's own `package.json` pin, so an override floor below the pinned version holds the direct dependency back.
 
 ---

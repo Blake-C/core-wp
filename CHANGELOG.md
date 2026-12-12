@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1] - 2026-12-12
+
+### Changed
+
+- Documented that the `core-wp-wordpress` publish workflow runs only on a `php*` tag push and publishes `php8.4-<X.Y.Z>`, `php8.4-latest`, and `latest` from one build. A push to `main` used to start a second build that also published `latest`, which gave `latest` a different digest from `php8.4-1.2.4` until it was repointed (`MAINTENANCE.md`)
+
 ## [0.2.0] - 2026-12-12
 
 ### Security
