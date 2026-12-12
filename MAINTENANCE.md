@@ -190,8 +190,10 @@ docker build --pull --no-cache -t digitalblake/light-cli:<new-tag> .
 docker run --rm digitalblake/light-cli:<new-tag> sh -c 'whoami; npm -v; pnpm -v; node -v; cat /etc/alpine-release; composer --version; pnpm config get store-dir'
 ```
 
-Pick npm and pnpm versions that are at least 7 days old, the same rule the theme's
-`minimumReleaseAge` applies.
+Pick npm, pnpm, `browser-sync`, and `corepack` versions that are at least 7 days old, the same rule the
+theme's `minimumReleaseAge` applies. The Dockerfile pins all four, so a rebuild does not pull a release
+published that day. Composer and WP-CLI are not pinned, because the Composer installer fetches the newest
+Composer release and the Dockerfile downloads the newest `wp-cli.phar` from the WP-CLI `gh-pages` branch.
 
 **npm gotcha:** Alpine's `npm` apk package lags npm releases and bundles vulnerable
 copies of tar, sigstore, and pacote. The Dockerfile uses it only to install a pinned
@@ -386,13 +388,16 @@ Project policy is to run `snyk code test` for modified first-party PHP/JS and
 
 | Package | Held at | Reason |
 |---|---|---|
-| `cssnano`, `cssnano-preset-advanced` | 8.0.10 | Releases 8.0.3 to 8.0.10 were published with a maintainer approval, and no 9.x release through `cssnano` 9.8.0 and `cssnano-preset-advanced` 9.7.0 (2026-10-12) carries one, so `trustPolicy: no-downgrade` rejects 9.x. Move when a 9.x release carries the approval again |
-| `squizlabs/php_codesniffer` | 3.x | WordPress Coding Standards 3.x requires PHP_CodeSniffer `^3.13.5` and does not support 4.0 |
+| `cssnano`, `cssnano-preset-advanced` | 8.0.10 | Releases 8.0.3 to 8.0.10 were published with a maintainer approval. `cssnano` 9.9.0 and later carry the approval again, but `cssnano-preset-advanced` 10.0.0 (2026-10-15) does not, so `trustPolicy: no-downgrade` rejects it. `postcss.config.cjs` loads the preset through `cssnano({ preset: 'advanced' })`, so both packages have to move to the same major. Move when a `cssnano-preset-advanced` 10.x release carries the approval |
+| `stylelint` | 17.16.0 | `@wordpress/stylelint-config` 27.3.0 requires stylelint `^17.14.1`. Move to stylelint 18 when a `@wordpress/stylelint-config` release accepts it |
+| `squizlabs/php_codesniffer` | 3.x | WordPress Coding Standards 3.4.1 requires PHP_CodeSniffer `^3.13.5` and does not support 4.0 |
 | `phpcompatibility/php-compatibility` | 9.3.5 | 10.x is still alpha |
 | `ua-parser-js` | 1.0.41 (in `trustPolicyExclude`) | browser-sync requires `^1`. The MIT 1.x line has no provenance and the AGPL 2.x line does, so 1.x reads as a trust downgrade |
-| `braces` (via chokidar and micromatch) | 3.0.3 | `pnpm audit` and Snyk report GHSA-vfj7-8cjw-p6xm (SNYK-JS-BRACES-19963945, stack exhaustion from nested patterns). 3.0.3 is the newest release and no patched version exists. It is used only by the dev file watchers and stylelint |
 | `uri-js` (via eslint and ajv 6) | 4.4.1 | Snyk reports SNYK-JS-URIJS-19963963 (high), SNYK-JS-URIJS-20341609, and SNYK-JS-URIJS-19963961. 4.4.1 (2021-01-10) is the final release, and ajv 6.15.0 still depends on it. It is used only by ESLint |
-| `undici` inside npm (`light-cli`) | 6.28.0 | npm 11.21.0 and npm 12.2.0 both bundle 6.28.0, so no npm release has the fix yet. pnpm 12.10.1 bundles 6.29.0 |
+| `minimatch` (via browser-sync and resp-modifier) | 3.1.5 | Snyk reports SNYK-JS-MINIMATCH-22111072, which is fixed only in 11.0.1 and later. `resp-modifier` 6.0.2 calls `minimatch(url, pattern)` as a function, and 11.x exports an object, so an override breaks the browser-sync proxy. `minimatch` 3.1.5 is used only by the local dev proxy |
+| `flat` (via webpack-cli and webpack-merge) | 5.0.2 | Snyk reports SNYK-JS-FLAT-22148819 (high) and lists no fixed version. It is used only by webpack-cli at build time |
+| `picomatch` (via stylelint, postcss-cli, chokidar, browser-sync, and `@parcel/watcher`) | 2.3.2, 4.0.4 | Snyk reports SNYK-JS-PICOMATCH-23050693 and lists no fixed version. It is used only by the theme's build, file watchers, and local dev proxy |
+| `tar` inside npm (`light-cli`) | 7.5.22 | npm 12.2.3, the newest npm release, bundles tar 7.5.22. The npm advisory database lists high-severity advisories for it, such as GHSA-mhqm-9wj8-w7r4 and GHSA-6wwr-g865-f46r, that are fixed only in tar 8.x. Nothing in the image build or the theme scripts runs this copy of npm, so it runs only when someone calls `npm` by hand inside `cli_tools` |
 | Any package fix < 7 days old | current | Blocked by `minimumReleaseAge` (see [§3](#3-update-pnpm-packages-theme-build-toolchain)); revisit after it ages 7 days |
 
 Re-test these on each pass, and update a package once the reason in its row no longer applies.

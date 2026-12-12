@@ -2,6 +2,67 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-12
+
+### Security
+
+- Rebuilt `digitalblake/core-wp-wordpress` as `php8.4-1.2.4` on PHP 8.4.28, Alpine 3.25.0, and WordPress 7.2. The `php8.4-latest` reference in `compose.yml` and `docker/wordpress/Dockerfile.prod` does not change. [PHP 8.4.28](https://www.php.net/ChangeLog-8.php#8.4.28) fixes 14 CVEs, and these include:
+  - PHP-FPM request smuggling through an unread request body (CVE-2026-129289)
+  - a PHP-FPM epoll use-after-free that can lead to local privilege escalation (CVE-2026-129291)
+  - an XSS in the PHP-FPM status page (CVE-2026-129292). Neither `www.conf` nor `www.prod.conf` sets `pm.status_path`, so this site does not serve that page
+  - two session bugs that can lead to remote code execution (CVE-2026-126714, CVE-2026-115560)
+- WordPress 7.2 contains the security fixes from [WordPress 7.1.4](https://wordpress.org/news/2026/10/wordpress-7-1-4/) and [WordPress 7.1.5](https://wordpress.org/news/2026/11/wordpress-7-1-5-release/), which include an unauthenticated privilege escalation through Template Part block attributes that can lead to remote code execution. The local `./wordpress` install was already on 7.2 through `auto_update_core_major`, and `wp core verify-checksums` passes
+- Kept `docker/wordpress/php-security.ini` in place on PHP 8.4.28 as hardening. The 8.4.28 ChangeLog lists CVE-2026-115560 as fixed, and the [php.net](https://www.php.net/) notices for it and for CVE-2026-109618 and CVE-2026-109619 do not say whether the settings can be removed after updating
+- Updated `digitalblake/light-cli` to `6.9.0` (Alpine 3.25.0, PHP 8.4.28, Node 26.15.0, npm 12.2.3, pnpm 12.27.0, Composer 2.11.4, WP-CLI 3.0.1, MariaDB client 11.8.10). [Composer 2.11.3](https://github.com/composer/composer/releases/tag/2.11.3) and [2.11.4](https://github.com/composer/composer/releases/tag/2.11.4) fix GHSA-374h-4mh9-7rpm and GHSA-9hpw-685q-356f, two code execution bugs when Composer runs in an untrusted project directory. npm 12.2.3 bundles `undici` 6.29.1, which clears the `undici` hold. The image now also pins `browser-sync` 3.0.4 and `corepack` 0.36.0 (`compose.yml`, `docker/wordpress/Dockerfile.prod`, `CLAUDE.md`)
+- Re-pulled `nginx:1.31-alpine` (1.31.11), `mariadb:12.3` (12.3.4), and `redis:8-alpine` (8.12.2)
+- Updated `wp-plugin/wps-hide-login` 1.9.19 to 1.9.20, which its changelog lists as a security fix, and raised the `composer.json` range to `^1.9.20` (`wp-content/composer.json`, `wp-content/composer.lock`)
+- Raised and added pnpm `overrides` for advisories published since the last update (`wp-content/themes/core-wp/pnpm-workspace.yaml`, `wp-content/themes/core-wp/pnpm-lock.yaml`):
+  - `cross-spawn` 7.1.1 or later (GHSA-ghv9-86vm-4v8m, rated critical, plus GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f)
+  - `follow-redirects` 1.16.2 or later (GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p)
+  - `engine.io` 6.6.13 or later (GHSA-v775-f652-7rv6, GHSA-c8pq-854x-25q2)
+  - `ws` 8.23.0 or later (GHSA-37g9-w4hg-h9qr)
+  - `fast-uri` 3.1.9 or later (GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr)
+  - `terser` 5.51.3 or later (GHSA-6jpm-p5cq-9q44)
+  - `postcss-selector-parser` 7.1.8 or later (SNYK-JS-POSTCSSSELECTORPARSER-23775765)
+  - `css-what` 8.1.0 or later (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff). svgo and css-select request `^7`, and 8.0.0 lists ESM-only packaging as its only breaking change
+  - `domutils@3` to 4.1.2 or later (six SNYK-JS-DOMUTILS advisories). The compiled CSS and JS are byte-identical with and without this override
+  - `postcss` 8.5.34 or later, to match the theme's direct pin
+
+### Changed
+
+- Changed the theme's `engines` from `^24.13.0` to `^26.15.0` to match Node 26.15.0 in `light-cli` 6.9.0 (`wp-content/themes/core-wp/package.json`)
+- Updated pnpm to 12.27.0 in the theme's `packageManager` field (`wp-content/themes/core-wp/package.json`, `wp-content/themes/core-wp/pnpm-lock.yaml`)
+- Updated theme dependencies (`wp-content/themes/core-wp/package.json`, `wp-content/themes/core-wp/pnpm-lock.yaml`):
+  - `@babel/core` 8.0.6 to 8.1.5
+  - `@babel/preset-env` 8.0.6 to 8.1.5
+  - `@wordpress/stylelint-config` 26.0.0 to 27.3.0
+  - `autoprefixer` 10.6.1 to 10.7.1
+  - `core-js` 3.50.0 to 3.51.0
+  - `eslint` 10.12.0 to 10.16.0, which moves its config loader to `minimatch` 11.0.10 and clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4
+  - `eslint-config-prettier` 10.1.8 to 10.1.9
+  - `eslint-plugin-prettier` 5.5.6 to 5.5.7
+  - `globals` 17.13.0 to 17.15.0
+  - `postcss` 8.5.29 to 8.5.34
+  - `prettier` 3.9.9 to 3.10.2
+  - `sass` 1.105.1 to 1.108.2
+  - `stylelint-order` 8.1.1 to 9.0.0
+  - `webpack` 5.111.1 to 5.113.0
+  - `webpack-cli` 7.2.3 to 7.3.1
+- Updated Composer plugins and raised their `composer.json` ranges (`wp-content/composer.json`, `wp-content/composer.lock`):
+  - `wp-plugin/query-monitor` 4.0.7 to 4.2.0
+  - `wp-plugin/redis-cache` 3.0.0 to 3.1.1. Version 3.1.0 removed the `WP_REDIS_GRACEFUL` behavior, and this project does not set `WP_REDIS_GRACEFUL`
+  - `wp-plugin/wordfence` 9.0.2 to 9.2.1
+  - `wp-plugin/wordpress-seo` 28.7 to 29.0, which requires WordPress 7.0 and PHP 7.4
+- Updated the held packages (`MAINTENANCE.md`, `wp-content/themes/core-wp/CLAUDE.md`):
+  - removed `braces`, because `pnpm audit` and Snyk no longer report an advisory for 3.0.3
+  - removed `undici` inside npm, because npm 12.2.3 bundles 6.29.1
+  - added `stylelint` at 17.16.0, because `@wordpress/stylelint-config` 27.3.0 requires `^17.14.1`
+  - added `flat` 5.0.2 and `picomatch` 2.3.2 and 4.0.4, because Snyk lists no fixed version for either
+  - added `minimatch` 3.1.5 under browser-sync, because the fix is only in 11.x and `resp-modifier` cannot load 11.x
+  - added `tar` 7.5.22 inside npm, because npm 12.2.3 bundles it and the fixes are only in tar 8.x
+  - kept `cssnano` and `cssnano-preset-advanced` at 8.0.10. `cssnano` 9.9.0 and later carry the maintainer approval again, but `cssnano-preset-advanced` 10.0.0 does not
+- Documented that the `light-cli` Dockerfile pins npm, pnpm, `browser-sync`, and `corepack` (`MAINTENANCE.md`)
+
 ## [0.1.2] - 2026-10-21
 
 ### Security
