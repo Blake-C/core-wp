@@ -2,14 +2,16 @@ packages:
   - '.'
 
 # Force patched transitive dependencies flagged by Snyk and pnpm audit.
-# ws: CVE-2026-45736 (use of uninitialized resource); fixed in >= 8.20.1.
+# ws: CVE-2026-45736 (use of uninitialized resource) and GHSA-37g9-w4hg-h9qr; fixed in >= 8.23.0.
 # js-yaml: GHSA-5p4m-2wfm-xmqj and GHSA-2883-xcg3-v3hh (CPU exhaustion); fixed in >= 4.3.2.
 # postcss-selector-parser: CVE-2026-9358 (uncontrolled recursion) and GHSA-rj75-hqrm-r3gf (quadratic selector
-#   parsing); fixed in >= 7.1.6. Every dependent requests ^7.
+#   parsing), and SNYK-JS-POSTCSSSELECTORPARSER-23775765 (inefficient algorithmic complexity); fixed in >= 7.1.8.
+#   Every dependent requests ^7.
 # brace-expansion: GHSA-mh99-v99m-4gvg, GHSA-rgw5-rvv9-x895, GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, and
 #   GHSA-q2hr-2g5m-vwhr (out-of-memory and CPU DoS); fixed in >= 5.0.12.
 # fast-uri: GHSA-v2hh-gcrm-f6hx, GHSA-7p8r-x3mc-p8w7, GHSA-5jgf-p345-68v8, GHSA-f65p-4m7j-42xc,
-#   GHSA-fph4-wmhf-6fwf, GHSA-jqff-g426-hqxp, GHSA-hrr3-gc8f-f4qj (host confusion and SSRF); fixed in >= 3.1.8.
+#   GHSA-fph4-wmhf-6fwf, GHSA-jqff-g426-hqxp, GHSA-hrr3-gc8f-f4qj (host confusion and SSRF), GHSA-w74x-v6f9-j3xg,
+#   and GHSA-wjr9-j795-jxcr; fixed in >= 3.1.9.
 # postcss: GHSA-r28c-9q8g-f849 (source map path traversal) and GHSA-fxqj-rqcc-2cmp; fixed in >= 8.5.23.
 #   @stylistic/stylelint-plugin pins an older postcss. An override also replaces the theme's direct pin, so the
 #   floor has to match package.json.
@@ -17,23 +19,40 @@ packages:
 # socket.io-parser: GHSA-2m8v-j782-fhvr (memory exhaustion); fixed in >= 4.2.7.
 # browserslist: GHSA-c83g-rgw3-j3cx and GHSA-73wf-gq98-2v4g; fixed in >= 4.28.7.
 # baseline-browser-mapping: GHSA-w5vr-8v7q-w6rv (process termination); fixed in >= 2.11.0.
-# engine.io (via browser-sync): GHSA-2gc4-cqfq-p2gv (protocol revision mismatch DoS); fixed in >= 6.6.10.
+# engine.io (via browser-sync): GHSA-2gc4-cqfq-p2gv (protocol revision mismatch DoS), GHSA-v775-f652-7rv6, and
+#   GHSA-c8pq-854x-25q2; fixed in >= 6.6.13.
+# follow-redirects (via browser-sync): GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c, and GHSA-mrwp-f3q8-3g9p;
+#   fixed in >= 1.16.2.
+# cross-spawn (via eslint and webpack-cli): GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and GHSA-w3gc-668g-rf8f;
+#   fixed in >= 7.1.1.
+# terser (via webpack): GHSA-6jpm-p5cq-9q44; fixed in >= 5.51.3.
+# css-what (via svgo and css-select): GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, and GHSA-9j36-46c5-8qff; fixed only
+#   in 8.1.0. svgo and css-select request ^7, and 8.0.0 lists ESM-only packaging as its only breaking change, which
+#   Node 26 loads through require().
+# domutils@3 (via css-select 6 in svgo): SNYK-JS-DOMUTILS-23745866, -23745867, -23745869, -23745872, -23745877, and
+#   -23745880 (quadratic time and stack overflow on deeply nested documents); fixed only in 4.1.0. svgo passes its own
+#   tree adapter to css-select. 4.1.2 also requires dom-serializer 3.2.0, which has the GHSA-q2fm-67v7-6h8w fix.
 # source-map-js: GHSA-68fv-2mgg-jv7q (event-loop DoS from indexed source map offsets); fixed in >= 1.2.2.
 # colord: GHSA-2wm5-q62r-hmrv (slow malformed color parsing); fixed in >= 2.9.4.
 # immutable@5 (via sass): GHSA-v56q-mh7h-f735 and GHSA-xvcm-6775-5m9r; fixed in >= 5.1.8.
 # immutable@3 (via browser-sync): 3.8.4 ports the fixes for CVE-2026-59879 and CVE-2026-59880 onto 3.x.
 overrides:
-  ws: '^8.20.1'
+  ws: '^8.23.0'
   js-yaml: '^4.3.2'
-  postcss-selector-parser: '^7.1.6'
+  postcss-selector-parser: '^7.1.8'
   brace-expansion: '^5.0.12'
-  fast-uri: '^3.1.8'
-  postcss: '^8.5.29'
+  fast-uri: '^3.1.9'
+  postcss: '^8.5.34'
   nanoid: '^3.3.18'
   socket.io-parser: '^4.2.7'
   browserslist: '^4.28.7'
   baseline-browser-mapping: '^2.11.0'
-  engine.io: '^6.6.10'
+  engine.io: '^6.6.13'
+  follow-redirects: '^1.16.2'
+  cross-spawn: '^7.1.1'
+  terser: '^5.51.3'
+  css-what: '^8.1.0'
+  'domutils@3': '^4.1.2'
   source-map-js: '^1.2.2'
   colord: '^2.9.4'
   'immutable@5': '^5.1.8'

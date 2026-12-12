@@ -93,8 +93,9 @@ patterns/              — Block patterns (content-* for post/page/search/none; 
 
 ## Dependencies of note
 
-- `stylelint` 17 with `@wordpress/stylelint-config` 26 reports deprecated properties such as `word-wrap` and `clip` through the `property-no-deprecated` rule.
-- `cssnano` and `cssnano-preset-advanced` are held at **8.0.10**. Every 9.0.x release dropped the maintainer publish approval that 8.0.3 to 8.0.10 carried, so `trustPolicy: no-downgrade` rejects every 9.0.x release.
+- The theme runs on Node 26 (`engines` is `^26.15.0`), which `digitalblake/light-cli` 6.9.0 ships.
+- `stylelint` 17 with `@wordpress/stylelint-config` 27 reports deprecated properties such as `word-wrap` and `clip` through the `property-no-deprecated` rule. stylelint stays on 17 because `@wordpress/stylelint-config` 27.3.0 requires `^17.14.1`.
+- `cssnano` and `cssnano-preset-advanced` are held at **8.0.10**. `cssnano-preset-advanced` 10.0.0 lacks the maintainer publish approval that 8.0.3 to 8.0.10 carried, so `trustPolicy: no-downgrade` rejects it. `cssnano` is held at 8.0.10 as well, because `postcss.config.cjs` needs both packages on the same major.
 - `pnpm-workspace.yaml` must contain only settings pnpm 12 recognizes. pnpm 12 fails the command on an unknown key because `packageManager` pins the running version.
 - `webpack.config.mjs` uses native ESM, so it does not need `@babel/register`.
 - `chokidar-cli` handles file watching in place of nodemon, and it supports `{path}` substitution for per-file PHPCS runs.
