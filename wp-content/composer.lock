@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "475571e4dbf91841bf8341aaf23f6249",
+    "content-hash": "c4c268a7f7f018ab793cd3161ef83286",
     "packages": [
         {
             "name": "composer/installers",
@@ -150,7 +150,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2024-06-24T20:46:46+00:00"
+            "time": "2024-06-24T20:46:46+00:00",
+            "published-time": "2024-06-24T21:01:36+00:00"
         },
         {
             "name": "wp-plugin/redirection",
@@ -185,15 +186,15 @@
         },
         {
             "name": "wp-plugin/redis-cache",
-            "version": "3.0.0",
+            "version": "3.1.1",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/redis-cache/",
-                "reference": "tags/3.0.0"
+                "reference": "tags/3.1.1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/redis-cache.3.0.0.zip"
+                "url": "https://downloads.wordpress.org/plugin/redis-cache.3.1.1.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -212,19 +213,20 @@
                 "issues": "https://wordpress.org/support/plugin/redis-cache",
                 "source": "https://plugins.svn.wordpress.org/redis-cache"
             },
-            "time": "2026-09-18T18:36:32+00:00"
+            "time": "2026-12-09T18:10:35+00:00",
+            "published-time": "2026-12-09T18:10:35+00:00"
         },
         {
             "name": "wp-plugin/wordfence",
-            "version": "9.0.2",
+            "version": "9.2.1",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/wordfence/",
-                "reference": "tags/9.0.2"
+                "reference": "tags/9.2.1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/wordfence.9.0.2.zip"
+                "url": "https://downloads.wordpress.org/plugin/wordfence.9.2.1.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -243,19 +245,20 @@
                 "issues": "https://wordpress.org/support/plugin/wordfence",
                 "source": "https://plugins.svn.wordpress.org/wordfence"
             },
-            "time": "2026-09-30T15:31:24+00:00"
+            "time": "2026-12-09T16:35:35+00:00",
+            "published-time": "2026-12-09T16:35:35+00:00"
         },
         {
             "name": "wp-plugin/wordpress-seo",
-            "version": "28.7",
+            "version": "29.0",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/wordpress-seo/",
-                "reference": "tags/28.7"
+                "reference": "tags/29.0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/wordpress-seo.28.7.zip"
+                "url": "https://downloads.wordpress.org/plugin/wordpress-seo.29.0.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -274,19 +277,20 @@
                 "issues": "https://wordpress.org/support/plugin/wordpress-seo",
                 "source": "https://plugins.svn.wordpress.org/wordpress-seo"
             },
-            "time": "2026-10-13T08:57:15+00:00"
+            "time": "2026-12-02T06:20:43+00:00",
+            "published-time": "2026-12-02T06:20:43+00:00"
         },
         {
             "name": "wp-plugin/wps-hide-login",
-            "version": "1.9.19",
+            "version": "1.9.20",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/wps-hide-login/",
-                "reference": "tags/1.9.19"
+                "reference": "tags/1.9.20"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/wps-hide-login.1.9.19.zip"
+                "url": "https://downloads.wordpress.org/plugin/wps-hide-login.1.9.20.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -304,7 +308,8 @@
                 "issues": "https://wordpress.org/support/plugin/wps-hide-login",
                 "source": "https://plugins.svn.wordpress.org/wps-hide-login"
             },
-            "time": "2026-08-13T08:36:23+00:00"
+            "time": "2026-11-12T15:46:56+00:00",
+            "published-time": "2026-11-12T15:46:56+00:00"
         }
     ],
     "packages-dev": [
@@ -788,15 +793,15 @@
         },
         {
             "name": "wp-plugin/query-monitor",
-            "version": "4.0.7",
+            "version": "4.2.0",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/query-monitor/",
-                "reference": "tags/4.0.7"
+                "reference": "tags/4.2.0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/query-monitor.4.0.7.zip"
+                "url": "https://downloads.wordpress.org/plugin/query-monitor.4.2.0.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -815,7 +820,8 @@
                 "issues": "https://wordpress.org/support/plugin/query-monitor",
                 "source": "https://plugins.svn.wordpress.org/query-monitor"
             },
-            "time": "2026-06-20T20:20:53+00:00"
+            "time": "2026-12-08T21:10:29+00:00",
+            "published-time": "2026-12-08T21:10:29+00:00"
         }
     ],
     "aliases": [],
@@ -827,5 +833,5 @@
         "php": "~8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

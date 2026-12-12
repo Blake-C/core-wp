@@ -3,16 +3,16 @@
 		"php": "~8.3",
 		"composer/installers": "^2.3",
 		"wp-plugin/redirection": "^5.10",
-		"wp-plugin/wordfence": "^9.0",
-		"wp-plugin/wordpress-seo": "^28.4",
-		"wp-plugin/wps-hide-login": "^1.9.19",
-		"wp-plugin/redis-cache": "^3.0"
+		"wp-plugin/wordfence": "^9.2",
+		"wp-plugin/wordpress-seo": "^29.0",
+		"wp-plugin/wps-hide-login": "^1.9.20",
+		"wp-plugin/redis-cache": "^3.1"
 	},
 	"require-dev": {
 		"squizlabs/php_codesniffer": "^3.13.6",
 		"phpcompatibility/php-compatibility": "^9.3",
 		"wp-coding-standards/wpcs": "^3.4.1",
-		"wp-plugin/query-monitor": "^4.0",
+		"wp-plugin/query-monitor": "^4.2",
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.0"
 	},
 	"extra": {
