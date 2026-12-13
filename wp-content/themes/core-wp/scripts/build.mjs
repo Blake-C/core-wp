@@ -187,14 +187,37 @@ function startWatching() {
 		if (task) task()
 	})
 
+	const phpcsTimers = new Map()
+	const phpcsRunning = new Set()
+
 	const onTemplateChange = dir => (event, file) => {
 		if (!file) return
 		const path = join(THEME_DIR, dir, file)
-		if (runPhpcsOnSave && extname(file) === '.php' && existsSync(path)) {
-			phpcs(path).then(reloadPage)
+		if (!runPhpcsOnSave || extname(file) !== '.php') {
+			reloadPage()
 			return
 		}
-		reloadPage()
+
+		// phpcbf rewrites the file it fixes, which fires another event for the same file.
+		if (phpcsRunning.has(path)) return
+
+		// One save can fire several events for the same file, so phpcs waits until they stop.
+		clearTimeout(phpcsTimers.get(path))
+		phpcsTimers.set(
+			path,
+			setTimeout(async () => {
+				phpcsTimers.delete(path)
+				if (existsSync(path)) {
+					phpcsRunning.add(path)
+					try {
+						await phpcs(path)
+					} finally {
+						phpcsRunning.delete(path)
+					}
+				}
+				reloadPage()
+			}, WATCH_DEBOUNCE_MS)
+		)
 	}
 
 	for (const dir of RELOAD_DIRS) {

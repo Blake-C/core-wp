@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-12-13
+
+### Fixed
+
+- `pnpm run watch:all` runs phpcs once per saved PHP file. It waits until the events from one save stop, and it ignores the event that phpcbf fires when it rewrites the file it fixed. Before, a new file got two phpcs runs (`wp-content/themes/core-wp/scripts/build.mjs`)
+
 ## [0.3.0] - 2026-12-12
 
 ### Security
