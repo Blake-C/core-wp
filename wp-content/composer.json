@@ -5,8 +5,7 @@
 		"wp-plugin/redirection": "^5.10",
 		"wp-plugin/wordfence": "^9.2",
 		"wp-plugin/wordpress-seo": "^29.0",
-		"wp-plugin/wps-hide-login": "^1.9.20",
-		"wp-plugin/redis-cache": "^3.1"
+		"wp-plugin/wps-hide-login": "^1.9.20"
 	},
 	"require-dev": {
 		"squizlabs/php_codesniffer": "^3.13.6",

@@ -154,7 +154,6 @@ wp-init() {
 
 	# Activate plugins
 	wp plugin activate query-monitor
-	wp plugin activate redis-cache
 
 	echo "\n\nDon't forget to:"
 	echo "Update your style.css file in the base theme"
