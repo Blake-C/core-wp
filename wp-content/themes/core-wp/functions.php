@@ -130,20 +130,11 @@ if ( ! function_exists( 'core_wp_scripts' ) ) {
 		/* Import CSS (Sass files are in the theme-components folder) */
 		wp_enqueue_style( 'core-wp-style', $global_styles, array(), core_wp_cache_bust( $global_styles ) );
 
-		/* Import Scripts (Keep to a minimum or import into global-scripts.js file) */
-		wp_enqueue_script( 'core-wp-global', $global_scripts, array(), core_wp_cache_bust( $global_scripts ), true );
-
-		/**
-		 * Conditionally add scripts and styles to pages with template tags
-		 *
-		 * @link https://codex.wordpress.org/Template_Tags
-		 *
-		 * Ex:
-		 * if ( is_front_page() ) {
-		 *     $scripts_home = get_template_directory_uri() . '/assets/js/scripts-home-min.js';
-		 *     wp_enqueue_script( 'core-wp-home-scripts', $scripts_home, array('jquery'), core_wp_cache_bust( $scripts_home ), true );
-		 * }
+		/*
+		 * esbuild code splitting only works with ES module output, so the bundle loads as a module.
+		 * Enqueue a page-specific bundle the same way, for example inside an is_front_page() check.
 		 */
+		wp_enqueue_script_module( 'core-wp-global', $global_scripts, array(), core_wp_cache_bust( $global_scripts ) );
 	}
 }
 add_action( 'wp_enqueue_scripts', 'core_wp_scripts' );
