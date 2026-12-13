@@ -1,6 +1,6 @@
 # Core WP Developer Framework
 
-WordPress starter framework for block theme development with a Docker-first local dev workflow.
+WordPress starter framework for block theme development with a Docker-first local dev workflow. The Docker stack is for local development only, and this repo has no production compose file, image build, or deploy script.
 
 ---
 
@@ -39,14 +39,17 @@ phpMyAdmin credentials: server `db`, user/password from `.env`.
 
 ## Build Commands
 
-Run inside the `cli_tools` container (`docker compose exec cli_tools zsh`, then `cd wp-content/themes/core-wp`):
+Run inside the `cli_tools` container (`docker compose exec cli_tools zsh`, then `theme` to cd to the theme):
 
 | Command | Description |
 | --- | --- |
-| `pnpm run build` | Full build: styles, scripts, images, static assets |
-| `pnpm run watch` | Watch mode |
-| `pnpm run serve` | Watch + Browser-Sync livereload |
-| `pnpm run serve:all` | Same as `serve` plus PHP and HTML watching |
+| `pnpm run build` | Full build: minified styles and scripts, optimized images, static assets |
+| `pnpm run build:prod` | Full build, then copy only the files the theme needs in production to `../core-wp-build/` |
+| `pnpm run watch` | Rebuild on each change and live reload the site at http://localhost |
+| `pnpm run watch:all` | Same as `watch`, plus phpcbf and phpcs on each saved PHP file |
+| `pnpm run lint` | Format and lint SCSS and JS |
+
+Live reload works through `wp-content/mu-plugins/live-reload.php`, which runs only when `WP_ENVIRONMENT_TYPE` is `local`, and `compose.yml` sets it to `local`.
 
 ---
 
@@ -68,20 +71,6 @@ docker compose exec cli_tools zsh
    wp theme activate core-wp
    pnpm install && pnpm run build
    ```
-
----
-
-## Production Deployment
-
-```bash
-cp .env-example .env   # fill in production credentials
-chmod 600 .env
-./deploy.sh
-```
-
-To deploy updates: `git pull && ./deploy.sh`
-
-`deploy.sh` rebuilds the WordPress image on its latest base image, recreates the `webroot` volume from the new image, and restarts services. The database and uploads volumes are kept. Never redeploy with `docker compose down -v`, because it deletes the database and uploads volumes too.
 
 ---
 

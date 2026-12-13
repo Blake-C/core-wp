@@ -2,7 +2,7 @@
 
 ## What this is
 
-A WordPress development environment running in Docker. The theme and plugin source live in `wp-content/`. WordPress core is mounted read-only from `./wordpress/` (not committed — pulled via Composer or downloaded separately).
+A WordPress development environment running in Docker. The Docker stack is for local development only, and the repo has no production compose file, image build, or deploy script. The theme and plugin source live in `wp-content/`. WordPress core is mounted read-only from `./wordpress/` (not committed — pulled via Composer or downloaded separately).
 
 ## Maintaining & updating
 
@@ -15,9 +15,8 @@ Updating dependencies, Docker images, or WordPress? Follow **[MAINTENANCE.md](MA
 | `nginx` | `nginx:1.31-alpine` | Reverse proxy + static file serving | 80 |
 | `wordpress` | `digitalblake/core-wp-wordpress:php8.4-latest` | PHP-FPM 8.4 + XDebug (Alpine) | — |
 | `db` | `mariadb:12.3` | Database | 3306 (localhost only) |
-| `redis` | `redis:8-alpine` | Object cache (LRU, no persistence) | — |
 | `phpmyadmin` | `phpmyadmin` | DB GUI | 8000 (localhost only) |
-| `cli_tools` | `digitalblake/light-cli:6.9.0` | Node/pnpm/PHP CLI, browser-sync | 3000, 3001 |
+| `cli_tools` | `digitalblake/light-cli:6.9.0` | Node/pnpm/PHP CLI tools | — |
 
 **Start everything:** `docker compose up -d`
 
@@ -34,7 +33,7 @@ Lint checks run automatically before each commit. Activate once per clone:
 git config core.hooksPath .githooks
 ```
 
-The hook (`.githooks/pre-commit`) runs phpcs on staged PHP files, eslint on staged JS files, and stylelint on staged SCSS files. It requires `composer install` and `pnpm install` to have been run first.
+The hook (`.githooks/pre-commit`) runs phpcs on staged PHP files, eslint on staged JS files, and stylelint on staged SCSS files. It runs them inside `cli_tools` so that no package from `node_modules` or `vendor` runs on the host, and it uses the running `cli_tools` container or starts a one-off container with `docker compose run` when the stack is down. It needs Docker, and it needs `composer install` and `pnpm install` to have been run inside `cli_tools` first.
 
 ## Environment variables
 
@@ -48,7 +47,7 @@ PHPCS `installed_paths` for WordPress and PHPCompatibility standards is configur
 
 ## XDebug
 
-The `digitalblake/core-wp-wordpress` image installs XDebug 3 and loads it through `docker-php-ext-xdebug.ini`. `docker/wordpress/xdebug.ini` holds the settings only and must not add a `zend_extension` line, because PHP then warns that XDebug is already loaded. It connects back to the host on port 9003. The VSCode "Listen for XDebug" launch configuration in `.vscode/launch.json` is pre-configured. XDebug is dev-only: `Dockerfile.prod` deletes `docker-php-ext-xdebug.ini`, so production PHP never loads it.
+The `digitalblake/core-wp-wordpress` image installs XDebug 3 and loads it through `docker-php-ext-xdebug.ini`. `docker/wordpress/xdebug.ini` holds the settings only and must not add a `zend_extension` line, because PHP then warns that XDebug is already loaded. It connects back to the host on port 9003. The VSCode "Listen for XDebug" launch configuration in `.vscode/launch.json` is pre-configured.
 
 XDebug defaults to `off`. `compose.yml` passes `XDEBUG_MODE` from `.env` (`${XDEBUG_MODE:-off}`), so set `XDEBUG_MODE=debug` in `.env` and recreate the `wordpress` container to start debugging.
 
@@ -79,16 +78,15 @@ Global styles (colors, layout, font scale) live in `theme.json`, not `functions.
 
 | Tool | Purpose |
 | --- | --- |
-| Webpack 5 + Babel | JS bundling, ES2020 transpilation |
+| `scripts/build.mjs` | Build and watch script. Uses Node built-ins, the esbuild and Sass packages, and ImageMagick `mogrify` |
+| esbuild | JS bundling, code splitting, and minification. CSS minification and vendor prefixes |
 | Dart Sass | SCSS compilation |
-| PostCSS + cssnano | CSS autoprefixing and minification |
 | Prettier | JS + SCSS formatting |
 | ESLint 10 | JS linting (flat config) |
 | Stylelint 17 | SCSS linting |
-| Browser-Sync 3 | Live reload proxy with CSS injection |
 | ImageMagick | Image optimization via `mogrify` |
 
-Browser-Sync inside container: `http://localhost:3000` (proxy UI: `http://localhost:3001`) — outside container: `http://localhost:3010`.
+For live reload, `pnpm run watch` writes `assets/reload.json` after each rebuild, and `wp-content/mu-plugins/live-reload.php` adds a script to the site at `http://localhost` that polls that file. A SCSS change swaps the theme stylesheets in place, and any other change reloads the page. The mu-plugin runs only when `WP_ENVIRONMENT_TYPE` is `local`, which `compose.yml` sets.
 
 ## CLI Tools (`digitalblake/light-cli:6.9.0`)
 
@@ -102,14 +100,15 @@ All build commands run inside the `cli_tools` container from the theme root (`th
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm run serve` | Start Browser-Sync + watch JS, SCSS, images, static assets |
-| `pnpm run serve:all` | Same as above, also watches PHP via phpcs |
-| `pnpm run build` | Full dev build (JS, SCSS, images, static assets) |
-| `pnpm run build:prod` | Production build (minified, optimized) |
+| `pnpm run build` | Full build (minified JS and CSS, optimized images, static assets, no source maps) |
+| `pnpm run build:prod` | Full build, then copy only the files the theme needs in production to `../core-wp-build/` |
+| `pnpm run watch` | Build with source maps, then rebuild and live reload on each change |
+| `pnpm run watch:all` | Same as `watch`, plus phpcbf and phpcs on each saved PHP file |
+| `pnpm run lint` | Run `styles:lint` and `scripts:lint` |
 | `pnpm run styles:lint` | Format + lint SCSS with Prettier and Stylelint |
-| `pnpm run phpcs` | Run PHPCS against theme PHP files |
+| `pnpm run scripts:lint` | Format + lint JS with Prettier and ESLint |
+| `pnpm run phpcs` | Run phpcbf, then PHPCS, against theme PHP files |
 | `pnpm run phpcs:fix` | Auto-fix PHPCS violations with phpcbf |
-| `pnpm run images` | Copy and optimize images from theme_components/ |
 | `pnpm run clean` | Delete compiled assets/ directory |
 
 ## WordPress standards

@@ -2,6 +2,64 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-12
+
+### Security
+
+- The pre-commit hook runs phpcs, eslint, and stylelint inside `cli_tools`, so no package from `node_modules` or `vendor` runs on the host during a commit. It uses the running container, or starts a one-off container with `docker compose run` when the stack is down (`.githooks/pre-commit`)
+- The theme lockfile lists 251 packages, down from 623. Ten pnpm `overrides` and the `ua-parser-js` entry in `trustPolicyExclude` applied only to removed packages and are gone. The `postcss` and `nanoid` overrides are gone too, because `stylelint` and `@stylistic/stylelint-plugin` request `postcss` `^8.5.26`, which is above the fixed 8.5.23, and the `nanoid` override held 3.3.18 while `postcss` 8.5.34 requests `^3.3.20`. The lockfile now resolves `nanoid` 3.3.20 (`wp-content/themes/core-wp/pnpm-workspace.yaml`, `wp-content/themes/core-wp/pnpm-lock.yaml`)
+- `allowBuilds` sets `esbuild: false`, so the esbuild postinstall script does not run. That script can install or download the platform binary from the npm registry when the platform package is missing (`wp-content/themes/core-wp/pnpm-workspace.yaml`)
+
+### Added
+
+- Added `scripts/build.mjs`, which builds and watches the theme with Node built-ins, the esbuild 0.28.2 and Sass packages, and ImageMagick `mogrify` for images. `pnpm run build` takes about 350 ms in `cli_tools` (`wp-content/themes/core-wp/scripts/build.mjs`, `wp-content/themes/core-wp/package.json`)
+- Added the `live-reload.php` mu-plugin. While `pnpm run watch` runs, the mu-plugin's script polls `assets/reload.json`, swaps the theme stylesheets in place after a SCSS change, and reloads the page after any other change. It runs only when the environment type is `local` (`wp-content/mu-plugins/live-reload.php`, `.gitignore`)
+- `compose.yml` sets `WP_ENVIRONMENT_TYPE` to `local` for the `wordpress` and `cli_tools` services (`compose.yml`)
+
+### Changed
+
+- esbuild bundles the theme JS as an ES module, and `functions.php` enqueues it with `wp_enqueue_script_module()`. The accordion, tabs, and Prism code still load on demand through `import()`. `bundle.global-scripts.js` is 643 bytes, down from 3,060, because esbuild loads chunks with native `import()`, and the old bundle carried webpack's chunk-loading runtime (`wp-content/themes/core-wp/functions.php`, `wp-content/themes/core-wp/theme_components/js/modules/_components.js`)
+- esbuild minifies the Sass output and adds vendor prefixes for Chrome 120, Edge 120, Firefox 121, and Safari 17. `global-styles.min.css` is 24,913 bytes, up from 24,524 with cssnano's advanced preset (`wp-content/themes/core-wp/scripts/build.mjs`)
+- The build no longer formats or lints source files. `pnpm run lint` runs Prettier and Stylelint on SCSS and Prettier and ESLint on JS (`wp-content/themes/core-wp/package.json`)
+- Renamed the theme scripts `serve` and `serve:all` to `watch` and `watch:all`, `build:prod` to `build`, and `build:pro` to `build:prod` (`wp-content/themes/core-wp/package.json`)
+- `build:prod` matches whole file names when it decides what to leave out of `../core-wp-build/`, and it now also leaves out `scripts/`, `phpcs/`, `phpcs.xml`, `eslint.config.js`, and the Markdown files (`wp-content/themes/core-wp/package.json`)
+- Renamed `docker/mysql/my-dev.cnf` to `my.cnf` and `docker/wordpress/php-opcache-dev.ini` to `php-opcache.ini` (`compose.yml`)
+- ESLint no longer runs Prettier as a rule. Prettier runs as its own step in `scripts:lint` (`wp-content/themes/core-wp/eslint.config.js`)
+- With the repo root open in VS Code, saving a SCSS or CSS file runs the Stylelint fixes and then formats the file with Prettier. A user-level `[scss]` formatter setting made the Stylelint extension the formatter instead, and Stylelint 17 does not fix indentation (`.vscode/settings.json`)
+
+### Removed
+
+- Removed the production Docker setup:
+  - `compose.prod.yml`
+  - `deploy.sh`
+  - `.dockerignore`
+  - `docker/wordpress/Dockerfile.prod`
+  - `docker/nginx/nginx.prod.conf`
+  - the production `docker/mysql/my.cnf`
+  - `docker/wordpress/php-opcache-prod.ini`
+  - `docker/wordpress/www.prod.conf`
+- Removed the `redis` service and the `WP_REDIS_HOST` and `WP_REDIS_DISABLED` settings. `WP_REDIS_DISABLED` kept the object cache off in dev (`compose.yml`)
+- Removed `wp-plugin/redis-cache` and its activation in `wp-init` (`wp-content/composer.json`, `wp-content/composer.lock`, `functions.zsh`)
+- Removed these theme packages, with their config files and the `scripts/*.sh` pipeline (`wp-content/themes/core-wp/package.json`):
+  - browser-sync
+  - chokidar-cli
+  - webpack
+  - webpack-cli
+  - babel-loader
+  - `@babel/core`
+  - `@babel/preset-env`
+  - `babel-plugin-polyfill-corejs3`
+  - core-js
+  - PostCSS
+  - postcss-cli
+  - autoprefixer
+  - cssnano
+  - cssnano-preset-advanced
+  - eslint-config-prettier
+  - eslint-plugin-prettier
+- Removed ports 3000 and 3001 from `cli_tools` (`compose.yml`)
+- Removed `open_file_cache` from the nginx config. The build deletes and rewrites `assets/js`, and nginx kept serving the deleted bundle from its open file cache for up to 30 seconds after a rebuild, so a page that live reload refreshed still ran the old JS (`docker/nginx/nginx.conf`)
+
 ## [0.2.1] - 2026-12-12
 
 ### Changed

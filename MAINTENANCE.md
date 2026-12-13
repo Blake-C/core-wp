@@ -17,18 +17,17 @@ The project spans three Git repos, checked out side by side under `Repositories/
 | Repo | Path | Produces | Referenced by |
 |---|---|---|---|
 | `core-wp` | `./` (this repo) | The WordPress site (theme + plugins + compose stack) | n/a |
-| `light-cli` | `../light-cli` | `digitalblake/light-cli` image (build tooling: Node/npm/pnpm/PHP/Composer/WP-CLI) | `compose.yml` `cli_tools`, `docker/wordpress/Dockerfile.prod` builder stages |
-| `core-wp-wordpress` | `../core-wp-wordpress` | `digitalblake/core-wp-wordpress` image (security-patched WordPress PHP-FPM) | `compose.yml` `wordpress`, `Dockerfile.prod` stage 3 |
+| `light-cli` | `../light-cli` | `digitalblake/light-cli` image (build tooling: Node/npm/pnpm/PHP/Composer/WP-CLI) | `compose.yml` `cli_tools` |
+| `core-wp-wordpress` | `../core-wp-wordpress` | `digitalblake/core-wp-wordpress` image (security-patched WordPress PHP-FPM) | `compose.yml` `wordpress` |
 
 ### Images referenced by the compose files
 
 | Image | Where pinned | Update path |
 |---|---|---|
-| `digitalblake/light-cli:6.x.x` | `compose.yml`, `Dockerfile.prod` (×2 stages) | Rebuild the `light-cli` repo, then bump the tag in both files ([§5](#5-update-the-light-cli-image)) |
-| `digitalblake/core-wp-wordpress:php8.4-latest` | `compose.yml`, `Dockerfile.prod` (stage 3) | Rolling tag. Rebuild the `core-wp-wordpress` repo; the reference does **not** change ([§6](#6-update-the-core-wp-wordpress-image--wordpress)) |
-| `nginx:1.31-alpine` | `compose.yml`, `compose.prod.yml` | Bump tag ([§7](#7-update-the-base-images)) |
-| `mariadb:12.3` | `compose.yml`, `compose.prod.yml` | Bump tag. A major bump runs `mariadb-upgrade` through `MARIADB_AUTO_UPGRADE` ([§7](#7-update-the-base-images)) |
-| `redis:8-alpine` | `compose.yml`, `compose.prod.yml` | Bump tag ([§7](#7-update-the-base-images)) |
+| `digitalblake/light-cli:6.x.x` | `compose.yml` | Rebuild the `light-cli` repo, then bump the tag ([§5](#5-update-the-light-cli-image)) |
+| `digitalblake/core-wp-wordpress:php8.4-latest` | `compose.yml` | Rolling tag. Rebuild the `core-wp-wordpress` repo; the reference does **not** change ([§6](#6-update-the-core-wp-wordpress-image--wordpress)) |
+| `nginx:1.31-alpine` | `compose.yml` | Bump tag ([§7](#7-update-the-base-images)) |
+| `mariadb:12.3` | `compose.yml` | Bump tag. A major bump runs `mariadb-upgrade` through `MARIADB_AUTO_UPGRADE` ([§7](#7-update-the-base-images)) |
 | `phpmyadmin` | `compose.yml` | Unpinned (latest); dev-only GUI |
 
 ### Key container paths (where commands run)
@@ -129,7 +128,7 @@ curl -s https://registry.npmjs.org/-/npm/v1/attestations/<pkg>@<version>
 ```
 
 If the drop in trust evidence has a harmless cause, add the exact version to `trustPolicyExclude` with a
-comment explaining it (see `ua-parser-js@1.0.41`). Otherwise hold the package at the last
+comment explaining it. Otherwise hold the package at the last
 version that passes (see §9).
 
 **Unknown settings fail under pnpm 12.** The theme pins pnpm through `packageManager`, so
@@ -206,9 +205,8 @@ version of the package manager on the npm registry. The Dockerfile sets
 so the activated version is the one the `webdev` user runs. Verify `pnpm -v` matches
 the intended version.
 
-**After publishing a new `light-cli` tag**, bump the references in **this** repo:
-`compose.yml` (`cli_tools`) and `docker/wordpress/Dockerfile.prod` (both builder
-stages). Recreate the container: `docker compose up -d cli_tools`.
+**After publishing a new `light-cli` tag**, bump the reference in **this** repo's
+`compose.yml` (`cli_tools`). Recreate the container: `docker compose up -d cli_tools`.
 
 **Keep pnpm in sync with the theme:** the theme's `package.json` `packageManager`
 field pins the exact pnpm version Corepack uses inside the project (it overrides
@@ -284,9 +282,6 @@ docker compose exec -w /home/webdev/www/public_html cli_tools sh -c 'wp core upd
 curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost/
 ```
 
-In production, the entrypoint fills the `webroot` named volume from the image only
-when the volume is empty, so the same rule applies there.
-
 **Release path:** GitHub Actions publishes the image only on a `php*` tag push, and that
 one build publishes `php8.4-<X.Y.Z>`, `php8.4-latest`, and `latest`. A push to `main`
 without a tag publishes nothing. Update the CHANGELOG, commit, then push the branch and
@@ -313,18 +308,17 @@ CHANGELOG since the running environment changed).
 
 ---
 
-## 7. Update the base images (nginx / mariadb / redis)
+## 7. Update the base images (nginx / mariadb)
 
-The base images are pinned in `compose.yml` and `compose.prod.yml`. Bump the tag in
-both files, recreate the containers, and confirm they report healthy. Check Docker Hub for the newest patch in the pinned
+The base images are pinned in `compose.yml`. Bump the tag, recreate the containers, and confirm they report healthy. Check Docker Hub for the newest patch in the pinned
 line and watch Snyk for the image.
 
 ```sh
-docker compose pull nginx db redis && docker compose up -d
+docker compose pull nginx db && docker compose up -d
 docker compose ps   # all should report (healthy)
 ```
 
-**MariaDB major bump:** both compose files set `MARIADB_AUTO_UPGRADE: 1`, so the image
+**MariaDB major bump:** `compose.yml` sets `MARIADB_AUTO_UPGRADE: 1`, so the image
 runs `mariadb-upgrade` on the existing data directory when the server version changes.
 Back up first, because a system table upgrade can block a later downgrade:
 
@@ -336,10 +330,9 @@ docker compose up -d db && docker compose logs db | grep -i upgrade
 docker compose exec -T cli_tools sh -c 'cd /home/webdev/www/public_html && wp db check'
 ```
 
-**nginx healthcheck gotcha:** the dev healthcheck sends `Host: localhost`, so
+**nginx healthcheck gotcha:** the healthcheck sends `Host: localhost`, so
 WordPress returns a `200` and does not send a canonical `301` redirect away from `127.0.0.1`.
-The prod healthcheck does not depend on the domain and accepts any `200`, `301`, or `302`
-response. If you rewrite a healthcheck, keep that behavior, or the container reports
+If you rewrite the healthcheck, keep that behavior, or the container reports
 `unhealthy` while it is still serving pages.
 
 ---
@@ -356,13 +349,12 @@ Run after **any** dependency or image change (inside `cli_tools`, theme dir):
 | Advisories | `pnpm audit`, `composer audit` | only the known items in §9 |
 | Registry signatures | `pnpm audit signatures` | every installed package has a verified signature |
 | Frozen install | `pnpm install --frozen-lockfile` | lockfile passes the supply-chain policies |
-| Production build | `pnpm run build:prod` | Sass→cssnano + Webpack/Babel pipeline works; minified CSS/JS emitted |
-| Prod image | `docker build -f docker/wordpress/Dockerfile.prod .` | the builder stages install and build inside `light-cli` |
+| Build | `pnpm run build` | the Sass and esbuild pipeline in `scripts/build.mjs` works; minified CSS/JS emitted |
 | SCSS lint | `pnpm run styles:lint` | stylelint + Prettier clean |
-| JS lint | `pnpm exec eslint theme_components/js` | ESLint clean |
+| JS lint | `pnpm run scripts:lint` | Prettier + ESLint clean |
 | PHP lint | `pnpm run phpcs`, plus phpcs in `wp-content/plugins/core-wp` | WPCS clean |
 | Composer | `composer validate` (composer root) | manifest valid, lock in sync |
-| Compose | `docker compose [-f compose.prod.yml] config` | YAML parses |
+| Compose | `docker compose config` | YAML parses |
 | Health | `docker compose ps` | services `(healthy)`; `curl http://localhost/` → 200 |
 
 **Snyk runs in a container.** No Snyk binary is installed on the host. The `snyk`
@@ -395,15 +387,11 @@ Project policy is to run `snyk code test` for modified first-party PHP/JS and
 
 | Package | Held at | Reason |
 |---|---|---|
-| `cssnano`, `cssnano-preset-advanced` | 8.0.10 | Releases 8.0.3 to 8.0.10 were published with a maintainer approval. `cssnano` 9.9.0 and later carry the approval again, but `cssnano-preset-advanced` 10.0.0 (2026-10-15) does not, so `trustPolicy: no-downgrade` rejects it. `postcss.config.cjs` loads the preset through `cssnano({ preset: 'advanced' })`, so both packages have to move to the same major. Move when a `cssnano-preset-advanced` 10.x release carries the approval |
 | `stylelint` | 17.16.0 | `@wordpress/stylelint-config` 27.3.0 requires stylelint `^17.14.1`. Move to stylelint 18 when a `@wordpress/stylelint-config` release accepts it |
 | `squizlabs/php_codesniffer` | 3.x | WordPress Coding Standards 3.4.1 requires PHP_CodeSniffer `^3.13.5` and does not support 4.0 |
 | `phpcompatibility/php-compatibility` | 9.3.5 | 10.x is still alpha |
-| `ua-parser-js` | 1.0.41 (in `trustPolicyExclude`) | browser-sync requires `^1`. The MIT 1.x line has no provenance and the AGPL 2.x line does, so 1.x reads as a trust downgrade |
 | `uri-js` (via eslint and ajv 6) | 4.4.1 | Snyk reports SNYK-JS-URIJS-19963963 (high), SNYK-JS-URIJS-20341609, and SNYK-JS-URIJS-19963961. 4.4.1 (2021-01-10) is the final release, and ajv 6.15.0 still depends on it. It is used only by ESLint |
-| `minimatch` (via browser-sync and resp-modifier) | 3.1.5 | Snyk reports SNYK-JS-MINIMATCH-22111072, which is fixed only in 11.0.1 and later. `resp-modifier` 6.0.2 calls `minimatch(url, pattern)` as a function, and 11.x exports an object, so an override breaks the browser-sync proxy. `minimatch` 3.1.5 is used only by the local dev proxy |
-| `flat` (via webpack-cli and webpack-merge) | 5.0.2 | Snyk reports SNYK-JS-FLAT-22148819 (high) and lists no fixed version. It is used only by webpack-cli at build time |
-| `picomatch` (via stylelint, postcss-cli, chokidar, browser-sync, and `@parcel/watcher`) | 2.3.2, 4.0.4 | Snyk reports SNYK-JS-PICOMATCH-23050693 and lists no fixed version. It is used only by the theme's build, file watchers, and local dev proxy |
+| `picomatch` (via stylelint's `micromatch` and `@parcel/watcher`) | 2.3.2, 4.0.4 | Snyk reports SNYK-JS-PICOMATCH-23050693 and lists no fixed version. It is used only by stylelint and by the optional Sass watcher, which `scripts/build.mjs` does not start |
 | `tar` inside npm (`light-cli`) | 7.5.22 | npm 12.2.3, the newest npm release, bundles tar 7.5.22. The npm advisory database lists high-severity advisories for it, such as GHSA-mhqm-9wj8-w7r4 and GHSA-6wwr-g865-f46r, that are fixed only in tar 8.x. Nothing in the image build or the theme scripts runs this copy of npm, so it runs only when someone calls `npm` by hand inside `cli_tools` |
 | Any package fix < 7 days old | current | Blocked by `minimumReleaseAge` (see [§3](#3-update-pnpm-packages-theme-build-toolchain)); revisit after it ages 7 days |
 
@@ -421,15 +409,15 @@ Re-test these on each pass, and update a package once the reason in its row no l
 - **`trustPolicy: no-downgrade`** → inspect the registry trust evidence before excluding or holding a package.
 - **pnpm 12 lockfile** has two YAML documents; Snyk needs a copy with only the second one.
 - **VS Code after `pnpm install`** → the Prettier extension keeps the old Prettier version loaded and fails with "Cannot find module" once `pnpm install` deletes that version from `node_modules/.pnpm`. Run **Developer: Reload Window**.
-- **`Dockerfile.prod` theme stage** must copy `pnpm-workspace.yaml` and `.npmrc` with the lockfile, owned by `webdev`, or the frozen install fails.
 - **`packageManager` field** in the theme overrides the image's pnpm; bump with
   `corepack use pnpm@<ver>` to get the right hash.
 - **Corepack auto-upgrade** → pin with `COREPACK_DEFAULT_TO_LATEST=0` + activate
   as the `webdev` user in the `light-cli` Dockerfile.
 - **WordPress core** is bind-mounted from `./wordpress`. The image entrypoint copies core
   only into an empty directory, so update an existing install with `wp core update`.
-- **nginx healthcheck** must tolerate WordPress canonical redirects (Host header
-  in dev, status-tolerant in prod).
+- **nginx healthcheck** has to send `Host: localhost`, or WordPress answers with a canonical `301` redirect and the check fails.
+- **Recreating only `wordpress`** gives a 502 from nginx, because nginx keeps the old container's
+  address. Recreate or restart `nginx` along with `wordpress`.
 - **`cli_tools` paths** differ from the `wordpress` container's `/var/www/html`.
 - **npm-registry timeouts** during `docker build` are transient; retry the build.
 - **Docker Hub push timeouts** on large `light-cli` layers are transient; rerun `docker push`, which skips the layers already uploaded.
@@ -443,9 +431,9 @@ Re-test these on each pass, and update a package once the reason in its row no l
 1. `docker compose up -d`
 2. pnpm: `pnpm outdated` → edit `package.json` → `pnpm install --no-frozen-lockfile` ([§3](#3-update-pnpm-packages-theme-build-toolchain))
 3. Composer: `composer outdated --direct` + `composer audit` → `composer update …` ([§4](#4-update-composer-packages-php-tooling--wp-plugins))
-4. `light-cli`: rebuild + bump refs in `compose.yml`/`Dockerfile.prod` ([§5](#5-update-the-light-cli-image))
+4. `light-cli`: rebuild + bump the ref in `compose.yml` ([§5](#5-update-the-light-cli-image))
 5. `core-wp-wordpress`/WordPress: rebuild + recreate `wordpress`/`nginx` ([§6](#6-update-the-core-wp-wordpress-image--wordpress))
-6. Base images: bump tags in both compose files ([§7](#7-update-the-base-images))
+6. Base images: bump tags in `compose.yml` ([§7](#7-update-the-base-images))
 7. Verify everything ([§8](#8-verification-checklist))
 8. Update each repo's CHANGELOG/README ([§2](#2-versioning--changelog-discipline))
 9. Commit per-feature, then push
