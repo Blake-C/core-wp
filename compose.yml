@@ -67,7 +67,7 @@ services:
             - ./wordpress:/var/www/html
             - ./wp-content:/var/www/html/wp-content
             - ./docker/wordpress/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
-            - ./docker/wordpress/php-opcache-dev.ini:/usr/local/etc/php/conf.d/php-opcache.ini
+            - ./docker/wordpress/php-opcache.ini:/usr/local/etc/php/conf.d/php-opcache.ini
             - ./docker/wordpress/php-security.ini:/usr/local/etc/php/conf.d/php-security.ini
             - ./docker/wordpress/www.conf:/usr/local/etc/php-fpm.d/www.conf
         depends_on:
@@ -87,7 +87,7 @@ services:
         restart: always
         volumes:
             - ./data/mysql:/var/lib/mysql
-            - ./docker/mysql/my-dev.cnf:/etc/mysql/conf.d/my.cnf:ro
+            - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
         ports:
             - '127.0.0.1:3306:3306'
         environment:
